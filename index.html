@@ -12,37 +12,50 @@ button,input{font:inherit;border:1px solid #ccc;border-radius:12px;padding:12px;
 .a{background:#1565c0}.b{background:#c2185b}.on{background:#222;color:#fff}
 .c{background:#fff;border-radius:12px;padding:10px;margin:8px 0}
 </style></head><body><div id="v"></div><script>
-const K='st-simple-v1',fresh=()=>({a:'',b:'',g:5,f:0,p:[]});
-let S={c:fresh(),old:[]},sure='';
-try{const d=JSON.parse(localStorage.getItem(K));if(d&&d.c)S=d}catch(e){}
+const K='st-simple-v1',fresh=()=>({a1:'',a2:'',b1:'',b2:'',g:5,f:0,p:[],memo:''});
+const SH=['シュート','ロブ','ボレー','スマッシュ','その他'];
+let S={c:fresh(),old:[]},sure='',tab=0,d={};
+try{const x=JSON.parse(localStorage.getItem(K));if(x&&x.c)S=x}catch(e){}
+for(const m of [S.c,...S.old]){m.a1=m.a1||m.a||'';m.b1=m.b1||m.b||'';m.a2=m.a2||'';m.b2=m.b2||'';m.p=m.p.map(x=>typeof x=='number'?{w:x}:x)}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
-const nm=(m,t)=>(t?m.b:m.a)||(t?'相手':'自分');
+const pn=(m,t,i)=>m[(t?'b':'a')+(i+1)]||(t?'相手':'自分')+(i+1),pair=(m,t)=>pn(m,t,0)+'・'+pn(m,t,1);
 function st(m){let g=[0,0],p=[0,0],h=[],fl=[[]],need=(m.g+1)/2;
  const fin=()=>g[0]==need-1&&g[1]==need-1;
- for(const w of m.p){p[w]++;fl[fl.length-1].push(p.join('-'));if(p[w]>=(fin()?7:4)&&p[w]-p[1-w]>=2){g[w]++;h.push(p.join('-'));fl.push([]);p=[0,0];if(g[w]>=need)break}}
- let sv=m.f^((g[0]+g[1])%2);if(fin())sv^=Math.floor((p[0]+p[1])/2)%2;
- return{g,p,h,fl,sv,fin:fin(),over:g[0]>=need||g[1]>=need}}
-const text=m=>{const s=st(m);return `【試合結果】${m.date||new Date().toLocaleDateString('ja-JP')}\n${nm(m,0)} ${s.g[0]} − ${s.g[1]} ${nm(m,1)}\n${s.h.join(' ／ ')}`+(m.memo?'\nメモ：'+m.memo:'')};
-const btn=(t,a,c='')=>`<button class="${c}" data-a="${a}">${t}</button>`,row=(...x)=>`<div class="r">${x.join('')}</div>`;
-const flow=m=>st(m).fl.map((l,i)=>l.length?`<p><b>第${i+1}ゲーム</b><br>${l.join(' → ')}</p>`:'').join('');
+ for(const x of m.p){const w=x.w;p[w]++;fl[fl.length-1].push({x,s:p.join('-')});
+  if(p[w]>=(fin()?7:4)&&p[w]-p[1-w]>=2){g[w]++;h.push(p.join('-'));fl.push([]);p=[0,0];if(g[w]>=need)break}}
+ let sv=m.f^((g[0]+g[1])%2),k=Math.floor((p[0]+p[1])/2),si=k%2;
+ if(fin()){sv^=k%2;si=Math.floor(k/2)%2}
+ return{g,p,h,fl,sv,si,fin:fin(),over:g[0]>=need||g[1]>=need}}
+const what=(m,x)=>[x.s==1?'1st':x.s==2?'2nd':x.s===0?'ダブルフォルト':'',x.who?esc(pn(m,...x.who)):x.s===0?'':x.miss?(x.w?'自分のミス':'相手のミス'):'',x.shot||''].filter(Boolean).join(' ');
+const flow=m=>st(m).fl.map((l,i)=>l.length?`<div class="c"><b>第${i+1}ゲーム</b>${l.map(({x,s})=>`<div style="text-align:left;border-left:6px solid ${x.w?'#c2185b':'#1565c0'};padding-left:8px;margin:4px 0"><b>${s}</b>　${what(m,x)}</div>`).join('')}</div>`:'').join('');
+const count=m=>[0,1].flatMap(t=>[0,1].map(i=>{const l=m.p.filter(x=>x.who&&x.who[0]==t&&x.who[1]==i);return`<div>${esc(pn(m,t,i))}：<b>${l.length}点</b> <small>${SH.map(k=>[k,l.filter(x=>x.shot==k).length]).filter(a=>a[1]).map(a=>a.join(' ')).join('、')}</small></div>`})).join('');
 const memo=(m,k)=>`<textarea data-m="${k}" rows="3" placeholder="メモ" style="width:100%;box-sizing:border-box;font:inherit">${esc(m.memo||'')}</textarea>`;
-function draw(){const m=S.c,s=st(m);
- let h=row(`<input data-n="a" value="${esc(m.a)}" placeholder="自分の名前">`,`<input data-n="b" value="${esc(m.b)}" placeholder="相手の名前">`);
+const text=m=>{const s=st(m);return`【試合結果】${m.date||new Date().toLocaleDateString('ja-JP')}\n${pair(m,0)} ${s.g[0]} − ${s.g[1]} ${pair(m,1)}\n${s.h.join(' ／ ')}`+(m.memo?'\nメモ：'+m.memo:'')};
+const btn=(t,a,c='')=>`<button class="${c}" data-a="${a}">${t}</button>`,row=(...x)=>`<div class="r">${x.join('')}</div>`;
+function record(){const m=S.c,s=st(m);
+ let h=['a','b'].map(t=>row(...[1,2].map(i=>`<input data-n="${t+i}" value="${esc(m[t+i])}" placeholder="${t=='a'?'自分':'相手'}ペア${i}">`))).join('');
  if(!m.p.length)h+=row(btn('5ゲーム','g,5',m.g==5?'on':''),btn('7ゲーム','g,7',m.g==7?'on':''))+row(btn('自分が先サーブ','f,0',m.f?'':'on'),btn('相手が先サーブ','f,1',m.f?'on':''));
- h+=`<div class="c">ゲーム ${s.g[0]} − ${s.g[1]}${s.fin?'（ファイナル）':''}<div class="big">${s.p[0]} − ${s.p[1]}</div>${s.over?'<b>試合終了</b>':`サーブ：<b>${esc(nm(m,s.sv))}</b>　レシーブ：<b>${esc(nm(m,1-s.sv))}</b>`}</div>`;
- if(!s.over)h+=row(btn(esc(nm(m,0))+'の点','pt,0','p a'),btn(esc(nm(m,1))+'の点','pt,1','p b'));
- h+=row(btn('1点戻す','undo'),btn('結果をシェア','share'))+row(btn(sure=='new'?'もう一度押すと保存':'保存して次の試合','new'));
- h+=memo(m,'c')+flow(m);
- if(S.old.length)h+='<h3>保存した試合</h3>'+S.old.map((x,i)=>`<div class="c">${esc(text(x)).replace(/\n/g,'<br>')}<details><summary>ゲーム歴</summary>${flow(x)}</details>${memo(x,i)}${row(btn(sure=='del'+i?'もう一度押すと削除':'削除','del,'+i))}</div>`).reverse().join('');
- document.getElementById('v').innerHTML=h}
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const[a,x]=b.dataset.a.split(','),m=S.c;
- if(a=='share'){const t=text(m);try{if(navigator.share)await navigator.share({text:t});else{await navigator.clipboard.writeText(t);b.textContent='コピーしました'}}catch(q){}return}
+ h+=`<div class="c">ゲーム ${s.g[0]} − ${s.g[1]}${s.fin?'（ファイナル）':''}<div class="big">${s.p[0]} − ${s.p[1]}</div>${s.over?'<b>試合終了</b>':`サーブ：<b>${esc(pn(m,s.sv,s.si))}</b>　レシーブ：<b>${esc(pair(m,1-s.sv))}</b>`}</div>`;
+ if(!s.over){h+=row(btn('ファースト','s,1',d.s==1?'on':''),btn('セカンド','s,2',d.s==2?'on':''),btn('ダブルフォルト','df'));
+  if(d.s){h+='<b>得点を決めた人</b>'+[0,1].map(t=>row(...[0,1].map(i=>btn(esc(pn(m,t,i)),`who,${t}${i}`,d.who==''+t+i?'on':(t?'b':'a'))))).join('')+row(btn('相手のミスで自分の点','miss,0'),btn('自分のミスで相手の点','miss,1'));
+   if(d.who)h+='<b>どのショット？</b>'+row(...SH.slice(0,3).map(k=>btn(k,'shot,'+k)))+row(...SH.slice(3).map(k=>btn(k,'shot,'+k)))}}
+ h+=row(btn('1点戻す','undo'),btn('結果をシェア','share,c'))+row(btn(sure=='new'?'もう一度押すと保存':'保存して次の試合','new'));
+ return h+'<h3>ゲーム進行</h3>'+flow(m)+memo(m,'c')}
+const past=()=>S.old.length?S.old.map((x,i)=>{const s=st(x);return`<div class="c"><b>${x.date||''}</b><br>${esc(pair(x,0))} <b>${s.g[0]} − ${s.g[1]}</b> ${esc(pair(x,1))}<details><summary>詳しく見る</summary>${count(x)}${flow(x)}</details>${memo(x,i)}${row(btn('シェア','share,'+i),btn(sure=='del'+i?'もう一度押すと削除':'削除','del,'+i))}</div>`}).reverse().join(''):'<p>保存した試合はまだありません。</p>';
+function draw(){document.getElementById('v').innerHTML=row(btn('記録','tab,0',tab?'':'on'),btn('過去の試合','tab,1',tab?'on':''))+(tab?past():record())}
+function add(x){S.c.p.push(x);d={}}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const[a,x]=b.dataset.a.split(','),m=S.c,s=st(m);
+ if(a=='share'){const t=text(x=='c'?m:S.old[x]);try{if(navigator.share)await navigator.share({text:t});else{await navigator.clipboard.writeText(t);b.textContent='コピーしました'}}catch(q){}return}
  const key=a=='del'?a+x:a,ok=sure==key;sure='';
- if(a=='g')m.g=+x;if(a=='f')m.f=+x;if(a=='pt')m.p.push(+x);if(a=='undo')m.p.pop();
- if(a=='new'){if(!ok)sure=key;else if(m.p.length||m.memo){m.date=new Date().toLocaleDateString('ja-JP');S.old.push(m);S.c=fresh();S.c.g=m.g}}
+ if(a=='tab')tab=+x;if(a=='g')m.g=+x;if(a=='f')m.f=+x;if(a=='s')d.s=+x;if(a=='who')d.who=x;
+ if(a=='df')add({w:1-s.sv,s:0});
+ if(a=='miss')add({w:+x,s:d.s,miss:1});
+ if(a=='shot')add({w:+d.who[0],s:d.s,who:[+d.who[0],+d.who[1]],shot:x});
+ if(a=='undo'){if(d.s)d={};else m.p.pop()}
+ if(a=='new'){if(!ok)sure=key;else if(m.p.length||m.memo){m.date=new Date().toLocaleDateString('ja-JP');S.old.push(m);S.c=fresh();S.c.g=m.g;d={}}}
  if(a=='del'){if(!ok)sure=key;else S.old.splice(+x,1)}
  save();draw()});
-document.addEventListener('input',e=>{const i=e.target.dataset.m;if(i!==undefined){(i=='c'?S.c:S.old[i]).memo=e.target.value;save();return}const k=e.target.dataset.n;if(k){S.c[k]=e.target.value;save()}});
+document.addEventListener('input',e=>{const{m,n}=e.target.dataset;if(m!==undefined)(m=='c'?S.c:S.old[m]).memo=e.target.value;else if(n)S.c[n]=e.target.value;else return;save()});
 draw();
 </script></body></html>
