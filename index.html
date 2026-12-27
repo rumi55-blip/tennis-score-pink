@@ -29,7 +29,12 @@ function st(m){let g=[0,0],p=[0,0],h=[],fl=[[]],need=(m.g+1)/2;
  return{g,p,h,fl,sv,si,fin:fin(),over:g[0]>=need||g[1]>=need}}
 const what=(m,x)=>[x.s==1?'1st':x.s==2?'2nd':x.s===0?'ダブルフォルト':'',x.who?esc(pn(m,...x.who)):x.s===0?'':x.miss?(x.w?'自分のミス':'相手のミス'):'',x.shot||''].filter(Boolean).join(' ');
 const flow=m=>st(m).fl.map((l,i)=>l.length?`<div class="c"><b>第${i+1}ゲーム</b>${l.map(({x,s})=>`<div style="text-align:left;border-left:6px solid ${x.w?'#c2185b':'#1565c0'};padding-left:8px;margin:4px 0"><b>${s}</b>　${what(m,x)}</div>`).join('')}</div>`:'').join('');
-const count=m=>[0,1].flatMap(t=>[0,1].map(i=>{const l=m.p.filter(x=>x.who&&x.who[0]==t&&x.who[1]==i);return`<div>${esc(pn(m,t,i))}：<b>${l.length}点</b> <small>${SH.map(k=>[k,l.filter(x=>x.shot==k).length]).filter(a=>a[1]).map(a=>a.join(' ')).join('、')}</small></div>`})).join('');
+const pc=(a,b)=>b?Math.round(a/b*100)+'%（'+a+'/'+b+'）':'−';
+function count(m){const n=m.p.length;if(!n)return'<p>点を記録すると割合が出ます。</p>';
+ const sv=m.p.map((x,i)=>{const s=st({...m,p:m.p.slice(0,i)});return[s.sv,s.si]});
+ return[0,1].map(t=>`<div class="c" style="text-align:left"><b>${esc(pair(m,t))}</b><br>得点の割合 ${pc(m.p.filter(x=>x.w==t).length,n)}`+[0,1].map(i=>{
+  const serve=m.p.filter((x,k)=>sv[k][0]==t&&sv[k][1]==i&&x.s!==undefined),second=serve.filter(x=>x.s!=1),won=m.p.filter(x=>x.who&&x.who[0]==t&&x.who[1]==i);
+  return`<p><b>${esc(pn(m,t,i))}</b><br>ファーストが入る率 ${pc(serve.filter(x=>x.s==1).length,serve.length)}<br>セカンドが入る率 ${pc(second.filter(x=>x.s==2).length,second.length)}<br>決めた点の割合（ペア内） ${pc(won.length,m.p.filter(x=>x.who&&x.who[0]==t).length)}<br>${SH.map(k=>k+' '+pc(won.filter(x=>x.shot==k).length,won.length)).join('<br>')}</p>`}).join('')+'</div>').join('')}
 const memo=(m,k)=>`<textarea data-m="${k}" rows="3" placeholder="メモ" style="width:100%;box-sizing:border-box;font:inherit">${esc(m.memo||'')}</textarea>`;
 const text=m=>{const s=st(m);return`【試合結果】${m.date||new Date().toLocaleDateString('ja-JP')}\n${pair(m,0)} ${s.g[0]} − ${s.g[1]} ${pair(m,1)}\n${s.h.join(' ／ ')}`+(m.memo?'\nメモ：'+m.memo:'')};
 const btn=(t,a,c='')=>`<button class="${c}" data-a="${a}">${t}</button>`,row=(...x)=>`<div class="r">${x.join('')}</div>`;
@@ -41,7 +46,7 @@ function record(){const m=S.c,s=st(m);
   if(d.s){h+='<b>得点を決めた人</b>'+[0,1].map(t=>row(...[0,1].map(i=>btn(esc(pn(m,t,i)),`who,${t}${i}`,d.who==''+t+i?'on':(t?'b':'a'))))).join('')+row(btn('相手のミスで自分の点','miss,0'),btn('自分のミスで相手の点','miss,1'));
    if(d.who)h+='<b>どのショット？</b>'+row(...SH.slice(0,3).map(k=>btn(k,'shot,'+k)))+row(...SH.slice(3).map(k=>btn(k,'shot,'+k)))}}
  h+=row(btn('1点戻す','undo'),btn('結果をシェア','share,c'))+row(btn(sure=='new'?'もう一度押すと保存':'保存して次の試合','new'));
- return h+'<h3>ゲーム進行</h3>'+flow(m)+memo(m,'c')}
+ return h+`<details><summary>📊 割合を見る</summary>${count(m)}</details>`+'<h3>ゲーム進行</h3>'+flow(m)+memo(m,'c')}
 const past=()=>S.old.length?S.old.map((x,i)=>{const s=st(x);return`<div class="c"><b>${x.date||''}</b><br>${esc(pair(x,0))} <b>${s.g[0]} − ${s.g[1]}</b> ${esc(pair(x,1))}<details><summary>詳しく見る</summary>${count(x)}${flow(x)}</details>${memo(x,i)}${row(btn('シェア','share,'+i),btn(sure=='del'+i?'もう一度押すと削除':'削除','del,'+i))}</div>`}).reverse().join(''):'<p>保存した試合はまだありません。</p>';
 function draw(){document.getElementById('v').innerHTML=row(btn('記録','tab,0',tab?'':'on'),btn('過去の試合','tab,1',tab?'on':''))+(tab?past():record())}
 function add(x){S.c.p.push(x);d={}}
