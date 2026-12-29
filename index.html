@@ -11,6 +11,9 @@ button,input{font:inherit;border:1px solid #ccc;border-radius:12px;padding:12px;
 .p{padding:44px 4px;font-size:22px;font-weight:700;color:#fff;border:0}
 .a{background:#1565c0}.b{background:#c2185b}.on{background:#222;color:#fff}
 .c{background:#fff;border-radius:12px;padding:10px;margin:8px 0}
+button{background:#fff!important;color:#222!important;border:2px solid #ccc}
+button.a{border-color:#1565c0}button.b{border-color:#c2185b}
+button.on{border:4px solid #222;font-weight:700}
 </style></head><body><div id="v"></div><script>
 const K='st-simple-v1',fresh=()=>({a1:'',a2:'',b1:'',b2:'',g:5,f:0,p:[],memo:''});
 const SH=['シュート','ロブ','ボレー','スマッシュ','その他'];
@@ -30,27 +33,30 @@ function st(m){let g=[0,0],p=[0,0],h=[],fl=[[]],need=(m.g+1)/2;
 const what=(m,x)=>[x.s==1?'1st':x.s==2?'2nd':x.s===0?'ダブルフォルト':'',x.who?esc(pn(m,...x.who)):x.s===0?'':x.miss?(x.w?'自分のミス':'相手のミス'):'',x.shot||''].filter(Boolean).join(' ');
 let ed=null,opened={};
 const get=k=>k=='c'?S.c:S.old[k],ix=(m,x)=>m.p.indexOf(x);
-function panel(m,x){const c=(v)=>v?'on':'';return`<div class="c" style="border:2px solid #222">サーブ${row(...[[1,'ファースト'],[2,'セカンド'],[0,'ダブルフォルト']].map(([v,t])=>btn(t,'es,'+v,c(x.s===v))))}決めた人${[0,1].map(t=>row(...[0,1].map(i=>btn(esc(pn(m,t,i)),`ew,${t}${i}`,c(x.who&&x.who.join('')==''+t+i))))).join('')}${row(btn('相手のミスで自分の点','em,0',c(x.miss&&!x.w)),btn('自分のミスで相手の点','em,1',c(x.miss&&x.w)))}${x.who?'ショット'+row(...SH.slice(0,3).map(k=>btn(k,'eh,'+k,c(x.shot==k))))+row(...SH.slice(3).map(k=>btn(k,'eh,'+k,c(x.shot==k)))):''}${row(btn('✔ 直し終わり','close','on'))}</div>`}
+function panel(m,x){const c=(v)=>v?'on':'';return`<div class="c" style="border:2px solid #222">サーブ${row(...[[1,'ファースト'],[2,'セカンド'],[0,'ダブルフォルト']].map(([v,t])=>btn(t,'es,'+v,c(x.s===v))))}${row(btn('サービスエース','ex,a',c(x.shot=='サービスエース')),btn('レシーブミス','ex,r',c(x.shot=='レシーブミス')))}決めた人${[0,1].map(t=>row(...[0,1].map(i=>btn(esc(pn(m,t,i)),`ew,${t}${i}`,c(x.who&&x.who.join('')==''+t+i))))).join('')}${row(btn('相手のミスで自分の点','em,0',c(x.miss&&!x.w)),btn('自分のミスで相手の点','em,1',c(x.miss&&x.w)))}${x.who?'ショット'+row(...SH.slice(0,3).map(k=>btn(k,'eh,'+k,c(x.shot==k))))+row(...SH.slice(3).map(k=>btn(k,'eh,'+k,c(x.shot==k)))):''}${row(btn('✔ 直し終わり','close','on'))}</div>`}
 const flow=(m,k)=>st(m).fl.map((l,i)=>l.length?`<div class="c"><b>第${i+1}ゲーム</b>${l.map(({x,s})=>{const n=ix(m,x);return`<div style="text-align:left;border-left:6px solid ${x.w?'#c2185b':'#1565c0'};padding-left:8px;margin:6px 0"><b>${s}</b>　${what(m,x)} <button data-a="ed,${k},${n}" style="padding:4px 8px">✏️</button></div>${ed&&ed.k==k&&ed.i==n?panel(m,x):''}`}).join('')}</div>`:'').join('');
 const pc=(a,b)=>b?Math.round(a/b*100)+'%（'+a+'/'+b+'）':'−';
 function count(m){const n=m.p.length;if(!n)return'<p>点を記録すると割合が出ます。</p>';
  const sv=m.p.map((x,i)=>{const s=st({...m,p:m.p.slice(0,i)});return[s.sv,s.si]});
- return[0,1].map(t=>`<div class="c" style="text-align:left"><b>${esc(pair(m,t))}</b><br>得点の割合 ${pc(m.p.filter(x=>x.w==t).length,n)}`+[0,1].map(i=>{
+ return[0,1].map(t=>`<div class="c" style="text-align:left"><b>${esc(pair(m,t))}</b><br>得点の割合 ${pc(m.p.filter(x=>x.w==t).length,n)}<br>レシーブミス ${m.p.filter((x,k)=>x.shot=='レシーブミス'&&sv[k][0]!=t).length}本`+[0,1].map(i=>{
   const serve=m.p.filter((x,k)=>sv[k][0]==t&&sv[k][1]==i&&x.s!==undefined),second=serve.filter(x=>x.s!=1),won=m.p.filter(x=>x.who&&x.who[0]==t&&x.who[1]==i);
-  return`<p><b>${esc(pn(m,t,i))}</b><br>ファーストが入る率 ${pc(serve.filter(x=>x.s==1).length,serve.length)}<br>セカンドが入る率 ${pc(second.filter(x=>x.s==2).length,second.length)}<br>決めた点の割合（ペア内） ${pc(won.length,m.p.filter(x=>x.who&&x.who[0]==t).length)}<br>${SH.map(k=>k+' '+pc(won.filter(x=>x.shot==k).length,won.length)).join('<br>')}</p>`}).join('')+'</div>').join('')}
+  return`<p><b>${esc(pn(m,t,i))}</b><br>ファーストが入る率 ${pc(serve.filter(x=>x.s==1).length,serve.length)}<br>セカンドが入る率 ${pc(second.filter(x=>x.s==2).length,second.length)}<br>サービスエース ${won.filter(x=>x.shot=='サービスエース').length}本<br>決めた点の割合（ペア内） ${pc(won.length,m.p.filter(x=>x.who&&x.who[0]==t).length)}<br>${SH.map(k=>k+' '+pc(won.filter(x=>x.shot==k).length,won.length)).join('<br>')}</p>`}).join('')+'</div>').join('')}
 const memo=(m,k)=>`<textarea data-m="${k}" rows="3" placeholder="メモ" style="width:100%;box-sizing:border-box;font:inherit">${esc(m.memo||'')}</textarea>`;
-const text=m=>{const s=st(m);return`【試合結果】${m.date||new Date().toLocaleDateString('ja-JP')}\n${pair(m,0)} ${s.g[0]} − ${s.g[1]} ${pair(m,1)}\n${s.h.join(' ／ ')}`+(m.memo?'\nメモ：'+m.memo:'')};
+const text=m=>{const s=st(m);return`【試合結果】${m.date||new Date().toLocaleDateString('ja-JP')}${m.team?'　対 '+m.team:''}\n${pair(m,0)} ${s.g[0]} − ${s.g[1]} ${pair(m,1)}\n${s.h.join(' ／ ')}`+s.fl.map((l,i)=>l.length?`\n\n■第${i+1}ゲーム\n`+l.map(({x,s})=>`${s} ${x.w?'相手':'自分'}の点：${plain(what(m,x))}`).join('\n'):'').join('')+(m.memo?'\n\nメモ：'+m.memo:'')};
+const plain=h=>h.replace(/&#(\d+);/g,(a,n)=>String.fromCharCode(n));
 const btn=(t,a,c='')=>`<button class="${c}" data-a="${a}">${t}</button>`,row=(...x)=>`<div class="r">${x.join('')}</div>`;
 function record(){const m=S.c,s=st(m);
- let h=['a','b'].map(t=>row(...[1,2].map(i=>`<input data-n="${t+i}" value="${esc(m[t+i])}" placeholder="${t=='a'?'自分':'相手'}ペア${i}">`))).join('');
- if(!m.p.length)h+=row(btn('5ゲーム','g,5',m.g==5?'on':''),btn('7ゲーム','g,7',m.g==7?'on':''))+row(btn('自分が先サーブ','f,0',m.f?'':'on'),btn('相手が先サーブ','f,1',m.f?'on':''));
+ let h=row(`<input data-n="team" value="${esc(m.team||'')}" placeholder="相手のチーム名">`)+['a','b'].map(t=>row(...[1,2].map(i=>`<input data-n="${t+i}" value="${esc(m[t+i])}" placeholder="${t=='a'?'自分':'相手'}ペア${i}">`))).join('');
+ h+=row(btn('5ゲーム','g,5',m.g==5?'on':''),btn('7ゲーム','g,7',m.g==7?'on':''));
+ h+='<b>最初の選択（自分ペア）</b>'+row(btn('サーブ','f,0',m.f?'':'on'),btn('レシーブ','f,1',m.f?'on':''))+'<small>各ペアの1の人から先にサーブします</small>';
  h+=`<div class="c">ゲーム ${s.g[0]} − ${s.g[1]}${s.fin?'（ファイナル）':''}<div class="big">${s.p[0]} − ${s.p[1]}</div>${s.over?'<b>試合終了</b>':`サーブ：<b>${esc(pn(m,s.sv,s.si))}</b>　レシーブ：<b>${esc(pair(m,1-s.sv))}</b>`}</div>`;
  if(!s.over){h+=row(btn('ファースト','s,1',d.s==1?'on':''),btn('セカンド','s,2',d.s==2?'on':''),btn('ダブルフォルト','df'));
+  h+=row(btn('サービスエース（1st）','ace,1'),btn('サービスエース（2nd）','ace,2'))+row(btn('レシーブミス（1st）','rmiss,1'),btn('レシーブミス（2nd）','rmiss,2'));
   if(d.s){h+='<b>得点を決めた人</b>'+[0,1].map(t=>row(...[0,1].map(i=>btn(esc(pn(m,t,i)),`who,${t}${i}`,d.who==''+t+i?'on':(t?'b':'a'))))).join('')+row(btn('相手のミスで自分の点','miss,0'),btn('自分のミスで相手の点','miss,1'));
    if(d.who)h+='<b>どのショット？</b>'+row(...SH.slice(0,3).map(k=>btn(k,'shot,'+k)))+row(...SH.slice(3).map(k=>btn(k,'shot,'+k)))}}
  h+=row(btn('1点戻す','undo'),btn('結果をシェア','share,c'))+row(btn(sure=='new'?'もう一度押すと保存':'保存して次の試合','new'));
  return h+`<details><summary>📊 割合を見る</summary>${count(m)}</details>`+'<h3>ゲーム進行</h3>'+flow(m,'c')+memo(m,'c')}
-const past=()=>S.old.length?S.old.map((x,i)=>{const s=st(x);return`<div class="c"><b>${x.date||''}</b><br>${esc(pair(x,0))} <b>${s.g[0]} − ${s.g[1]}</b> ${esc(pair(x,1))}<details data-o="${i}" ${opened[i]?'open':''}><summary>詳しく見る・直す</summary>${['a1','a2','b1','b2'].map(n=>row(`<input data-k="${i}" data-f="${n}" value="${esc(x[n])}" placeholder="${n[0]=='a'?'自分':'相手'}ペア${n[1]}">`)).join('')}${count(x)}${flow(x,i)}</details>${memo(x,i)}${row(btn('シェア','share,'+i),btn(sure=='del'+i?'もう一度押すと削除':'削除','del,'+i))}</div>`}).reverse().join(''):'<p>保存した試合はまだありません。</p>';
+const past=()=>S.old.length?S.old.map((x,i)=>{const s=st(x);return`<div class="c"><b>${x.date||''}${x.team?'　対 '+esc(x.team):''}</b><br>${esc(pair(x,0))} <b>${s.g[0]} − ${s.g[1]}</b> ${esc(pair(x,1))}<details data-o="${i}" ${opened[i]?'open':''}><summary>詳しく見る・直す</summary>${row(`<input data-k="${i}" data-f="team" value="${esc(x.team||'')}" placeholder="相手のチーム名">`)}${['a1','a2','b1','b2'].map(n=>row(`<input data-k="${i}" data-f="${n}" value="${esc(x[n])}" placeholder="${n[0]=='a'?'自分':'相手'}ペア${n[1]}">`)).join('')}${count(x)}${flow(x,i)}</details>${memo(x,i)}${row(btn('シェア','share,'+i),btn(sure=='del'+i?'もう一度押すと削除':'削除','del,'+i))}</div>`}).reverse().join(''):'<p>保存した試合はまだありません。</p>';
 function draw(){document.getElementById('v').innerHTML=row(btn('記録','tab,0',tab?'':'on'),btn('過去の試合','tab,1',tab?'on':''))+(tab?past():record())}
 function add(x){S.c.p.push(x);d={}}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const[a,x]=b.dataset.a.split(','),m=S.c,s=st(m);
@@ -60,17 +66,21 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  const y=b.dataset.a.split(',')[2];
  if(a=='ed'){ed={k:x,i:+y};d={}}
  if(a=='close')ed=null;
- if(ed&&['es','ew','em','eh'].includes(a)){const t=get(ed.k),q=t.p[ed.i];
+ if(ed&&['es','ew','em','eh','ex'].includes(a)){const t=get(ed.k),q=t.p[ed.i];
   const df=()=>{const z=st({...t,p:t.p.slice(0,ed.i)});q.w=1-z.sv;delete q.who;delete q.shot;delete q.miss};
   if(a=='es'){q.s=+x;if(x=='0')df()}
-  if(a=='ew'){q.who=[+x[0],+x[1]];q.w=+x[0];delete q.miss;if(q.s===0)q.s=2;q.shot=q.shot||'その他'}
+  if(a=='ew'){q.who=[+x[0],+x[1]];q.w=+x[0];delete q.miss;if(q.s===0)q.s=2;q.shot=!q.shot||q.shot=='レシーブミス'?'その他':q.shot}
   if(a=='em'){q.w=+x;q.miss=1;delete q.who;delete q.shot;if(q.s===0)q.s=2}
-  if(a=='eh')q.shot=x}if(a=='g')m.g=+x;if(a=='f')m.f=+x;if(a=='s')d.s=+x;if(a=='who')d.who=x;
+  if(a=='eh')q.shot=x;
+  if(a=='ex'){const z=st({...t,p:t.p.slice(0,ed.i)});q.w=z.sv;delete q.miss;if(!q.s)q.s=2;
+   if(x=='a'){q.who=[z.sv,z.si];q.shot='サービスエース'}else{delete q.who;q.shot='レシーブミス'}}}if(a=='g')m.g=+x;if(a=='f')m.f=+x;if(a=='s')d.s=+x;if(a=='who')d.who=x;
  if(a=='df')add({w:1-s.sv,s:0});
  if(a=='miss')add({w:+x,s:d.s,miss:1});
+ if(a=='ace')add({w:s.sv,s:+x,who:[s.sv,s.si],shot:'サービスエース'});
+ if(a=='rmiss')add({w:s.sv,s:+x,shot:'レシーブミス'});
  if(a=='shot')add({w:+d.who[0],s:d.s,who:[+d.who[0],+d.who[1]],shot:x});
  if(a=='undo'){if(d.s)d={};else m.p.pop()}
- if(a=='new'){if(!ok)sure=key;else if(m.p.length||m.memo){m.date=new Date().toLocaleDateString('ja-JP');S.old.push(m);S.c=fresh();S.c.g=m.g;d={}}}
+ if(a=='new'){if(!ok)sure=key;else if(m.p.length||m.memo){m.date=new Date().toLocaleDateString('ja-JP');S.old.push(m);S.c=fresh();S.c.g=m.g;S.c.team=m.team;d={}}}
  if(a=='del'){if(!ok)sure=key;else{S.old.splice(+x,1);ed=null;opened={}}}
  if(a=='undo'||a=='new')ed=null;
  save();draw()});
